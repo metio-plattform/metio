@@ -46,10 +46,12 @@ resource "google_logging_project_sink" "compute_audit_logs" {
   unique_writer_identity = true
 }
 
-resource "google_project_iam_binding" "logging_sink_pubsub_publisher" {
+# Allow the log sink's writer identity to publish lifecycle events to the topic.
+# Scoped to the topic (least privilege) and derived from the sink itself so it
+# cannot drift from the actual writer identity.
+resource "google_pubsub_topic_iam_member" "logging_sink_pubsub_publisher" {
   project = var.project_id
+  topic   = google_pubsub_topic.instance_lifecycle.name
   role    = "roles/pubsub.publisher"
-  members = [
-    "serviceAccount:service-${data.google_project.current.number}@gcp-sa-logging.iam.gserviceaccount.com"
-  ]
+  member  = google_logging_project_sink.compute_audit_logs.writer_identity
 }
